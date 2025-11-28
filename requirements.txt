@@ -1,0 +1,5 @@
+google-adk
+google-cloud-bigquery
+python-dotenv
+uvicorn
+pydantic
