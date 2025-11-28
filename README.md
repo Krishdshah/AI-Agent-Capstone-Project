@@ -8,59 +8,21 @@ Architecture
 
 The system is built around a central orchestrator (KDS_Procurement_Hub) that coordinates a team of four specialist agents.
 
-KDS_Procurement_Hub (Root Orchestrator):
+KDS_Procurement_Hub (Root Orchestrator): The "Project Manager."
 
-Job: The "Project Manager." It greets the user, understands the overall goal, and calls the specialist agents in the correct order. It maintains the state of the entire procurement process.
+RequisitionAgent (Specialist): Structures the request.
 
-Pattern: LlmAgent
+VendorSearchAgent (Specialist): Finds vendor options (Public + Internal).
 
-RequisitionAgent (Specialist):
+ApprovalAgent (Specialist): Simulates sending approval emails.
 
-Job: The "Intake Specialist." Takes a user's natural language request (e.g., "I need a new laptop for my designer") and structures it into a formal RequisitionData JSON object.
-
-Output: RequisitionData(item, quantity, reason)
-
-VendorSearchAgent (Specialist):
-
-Job: The "Researcher." Takes the structured RequisitionData and uses its tools to find vendor options.
-
-Tools:
-
-Google Search (built-in): Finds public-facing vendor prices.
-
-query_internal_vendors (custom mock): Simulates a BigQuery lookup for pre-approved corporate vendors.
-
-Output: list[VendorOption(name, price, url, source)]
-
-ApprovalAgent (Specialist):
-
-Job: The "Administrator." Takes the list of vendor options, finds the user's manager (from a mock DB), and sends a formatted approval request (to the console).
-
-Tools:
-
-get_manager_and_budget (custom mock): Simulates finding a manager's email.
-
-send_approval_request (custom mock): Simulates sending an email via an API (like SendGrid or Gmail).
-
-Output: ApprovalRequest(manager_email, item, options)
-
-PurchaseAgent (Specialist):
-
-Job: The "Executor." This agent is called after the user (human-in-the-loop) provides approval. It takes the approved vendor details and "places the order."
-
-Tools:
-
-create_purchase_order (custom mock): Simulates making an API call to an ERP system like SAP, Oracle, or Coupa.
-
-Output: PurchaseOrder(po_number, status)
+PurchaseAgent (Specialist): Executes the purchase order.
 
 File Structure
 
-For simplicity in this environment, all Python code (agents, tools, schemas) is contained within the single app.py file. In a larger production repo, you would split these into separate directories:
-
 /
-├── app.py              # <-- All Python code is in here
-├── README.md           # <-- You are here
+├── app.py              # <-- All Python code (Agents + Runner)
+├── README.md           # <-- Documentation
 ├── requirements.txt    # <-- Python dependencies
 └── .env.example        # <-- API Key template
 
@@ -72,68 +34,27 @@ Install Dependencies:
 pip install -r requirements.txt
 
 
-Create Environment File:
+Configure API Key:
 
 Rename .env.example to .env.
 
-Open the .env file and add your GOOGLE_API_KEY. Get one from Google AI Studio.
-
-GOOGLE_API_KEY="YOUR_API_KEY_HERE"
-
+Add your Google API Key inside: GOOGLE_API_KEY="AIzaSy..."
 
 How to Run
 
-Serve the Agent:
-Run the ADK server from your terminal. This command points to the app.py file (app) and tells it to serve the root_agent variable.
+Since we added a custom runner to the script, you can run the agent directly with Python:
 
-adk serve -p app:root_agent
-
-
-Chat with your Agent:
-Once the server is running, open a new terminal window and use the adk chat command to interact with your agent.
-
-adk chat
+python app.py
 
 
-Example Conversation:
+Example Usage:
 
-You:
+Start the script.
 
-Hello, I need to order a new M4 MacBook Pro for our new marketing hire.
+You: "I need to order a new MacBook Pro for a new hire."
 
-Agent (KDS_Procurement_Hub):
+Agent: Will search for vendors and ask for approval.
 
-(The agent will now call the RequisitionAgent to structure this, then the VendorSearchAgent to find options, and finally the ApprovalAgent to send the request. You will see this in the logs.)
+You: "Option 3 is approved."
 
-...
-
-OK, I have processed your request.
-
-I found 3 options:
-
-[Public] A.com: $2499.00
-
-[Public] B.com: $2495.00
-
-[Internal] Corporate Vendor 'CDW': $2250.00 (Contract #KDS-123)
-
-I have simulated sending an approval request to your manager (manager@example.com) with these options.
-
-Please confirm which option is approved (e.g., "Option 3 is approved") so I can place the purchase order.
-
-You:
-
-Option 3 is approved. Please proceed.
-
-Agent (KDS_Procurement_Hub):
-
-(The agent will now call the PurchaseAgent.)
-
-...
-
-Great. I have successfully placed the purchase order for the 'M4 MacBook Pro' from 'Corporate Vendor CDW' for $2250.00.
-
-Your Purchase Order (PO) number is: PO-KDS-987654
-The status is 'Pending Fulfillment'.
-
-Is there anything else I can help you with?
+Agent: Will generate the Purchase Order.
